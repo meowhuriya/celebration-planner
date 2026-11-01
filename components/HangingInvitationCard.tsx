@@ -13,22 +13,19 @@ import {
   type SupportedLanguage,
   buildLocalizedInviteText,
 } from "@/lib/languages";
-import DesignerCard from "@/components/invitation/DesignerCard";
 import CustomDesignEditor from "@/components/invitation/CustomDesignEditor";
 import CardStudio from "@/components/studio/CardStudio";
 import { loadSeatingPlan, type Guest } from "@/lib/seating";
 import { getSiteUrlInfo } from "@/lib/rsvp/site";
-import {
-  encodeInvitePayload,
-  encodeInvitePayloadSync,
-} from "@/lib/rsvp/payload";
 import type { EventEssentials } from "@/lib/rsvp/types";
 import { useHangingRopePhysics } from "@/lib/hooks/useHangingRopePhysics";
+import { useCardInviteUrl } from "@/lib/hooks/useCardInviteUrl";
+import { useHangingCardDimensions } from "@/lib/hooks/useHangingCardDimensions";
 import InvitationModeTabs, {
   type InvitationMode,
 } from "@/components/invitation/InvitationModeTabs";
 import HangingInvitationControls from "@/components/invitation/HangingInvitationControls";
-import HangingStageRopeSvg from "@/components/invitation/HangingStageRopeSvg";
+import HangingStageCard from "@/components/invitation/HangingStageCard";
 
 export type { InvitationMode };
 
@@ -71,39 +68,12 @@ export default function HangingInvitationCard({
   const [cardStyle, setCardStyle] = useState<CardStyle>("royal");
 
   // Layout measurements
-  const [containerWidth, setContainerWidth] = useState(340);
-  const [isMobile, setIsMobile] = useState(false);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const { containerWidth, isMobile, prefersReducedMotion } =
+    useHangingCardDimensions(containerRef);
 
   // Copy status announcement
   const [copied, setCopied] = useState(false);
   const [liveAnnouncement, setLiveAnnouncement] = useState("");
-
-  // Resize listener
-  useEffect(() => {
-    const updateSize = () => {
-      if (!containerRef.current) return;
-      const width = containerRef.current.clientWidth || 340;
-      const mobile = width < 500 || window.innerWidth < 768;
-      setContainerWidth(width);
-      setIsMobile(mobile);
-    };
-
-    updateSize();
-    window.addEventListener("resize", updateSize);
-    return () => window.removeEventListener("resize", updateSize);
-  }, []);
-
-  // Detect prefers-reduced-motion
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setPrefersReducedMotion(mq.matches);
-    const handler = (e: MediaQueryListEvent) =>
-      setPrefersReducedMotion(e.matches);
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, []);
 
   // Hanging rope physics hook
   const {
@@ -175,60 +145,12 @@ export default function HangingInvitationCard({
     return getSiteUrlInfo(envUrl);
   }, []);
 
-  // Generate working RSVP invite URL
-  const [cardInviteUrl, setCardInviteUrl] = useState<string>(() => {
-    const firstGuest = effectiveGuests[0];
-    const syncHash = encodeInvitePayloadSync({
-      v: 1,
-      e: eventEssentials,
-      g: {
-        id: firstGuest?.id || "guest-1",
-        n: firstGuest?.name || "Honored Guest",
-        grp: firstGuest?.group || "VIP",
-      },
-    });
-    return `${siteInfo.siteUrl}/i#${syncHash}`;
-  });
-
-  useEffect(() => {
-    let isMounted = true;
-    const firstGuest = effectiveGuests[0];
-    const syncHash = encodeInvitePayloadSync({
-      v: 1,
-      e: eventEssentials,
-      g: {
-        id: firstGuest?.id || "guest-1",
-        n: firstGuest?.name || "Honored Guest",
-        grp: firstGuest?.group || "VIP",
-      },
-    });
-    setCardInviteUrl(`${siteInfo.siteUrl}/i#${syncHash}`);
-
-    async function makeUrl() {
-      try {
-        const hash = await encodeInvitePayload({
-          v: 1,
-          e: eventEssentials,
-          g: {
-            id: firstGuest?.id || "guest-1",
-            n: firstGuest?.name || "Honored Guest",
-            grp: firstGuest?.group || "VIP",
-          },
-        });
-        if (isMounted) {
-          setCardInviteUrl(`${siteInfo.siteUrl}/i#${hash}`);
-        }
-      } catch {
-        if (isMounted) {
-          setCardInviteUrl(`${siteInfo.siteUrl}/i#${syncHash}`);
-        }
-      }
-    }
-    makeUrl();
-    return () => {
-      isMounted = false;
-    };
-  }, [eventEssentials, effectiveGuests, siteInfo.siteUrl]);
+  // Generate working RSVP invite URL with reactive synchronization
+  const cardInviteUrl = useCardInviteUrl(
+    eventEssentials,
+    effectiveGuests,
+    siteInfo.siteUrl
+  );
 
   // Action Handlers
   const handleCopy = useCallback(async () => {
@@ -320,64 +242,24 @@ export default function HangingInvitationCard({
         </div>
       ) : (
         <>
-          {/* Physics Hanging Stage */}
-          <div
-            ref={containerRef}
-            role="region"
-            tabIndex={0}
-            onKeyDown={handleKeyDown}
-            aria-label="Interactive digital invitation card (drag with pointer or use arrow keys to swing)"
-            className="relative w-full overflow-visible rounded-3xl border-0 bg-transparent shadow-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] focus-visible:ring-offset-4"
-            style={{
-              height: stageHeight,
-              touchAction: "none",
-            }}
-          >
-            <HangingStageRopeSvg
-              initialAnchorX={initialAnchorX}
-              restingY={restingY}
-              prefersReducedMotion={prefersReducedMotion}
-              rope={ropeRef.current}
-            />
-
-            {/* Hanging Card Element */}
-            <div
-              ref={cardRef}
-              onPointerDown={handlePointerDown}
-              onPointerMove={handlePointerMove}
-              onPointerUp={handlePointerUp}
-              onPointerCancel={handlePointerUp}
-              style={{
-                position: "absolute",
-                left: 0,
-                top: 0,
-                transformOrigin: "50% 0px",
-                transform: prefersReducedMotion
-                  ? `translate3d(${initialAnchorX}px, ${restingY}px, 0) translate(-50%, 0) rotate(0deg)`
-                  : undefined,
-                touchAction: "none",
-                userSelect: "none",
-                WebkitUserSelect: "none",
-              }}
-              className="hanging-card-print-target group w-[310px] cursor-grab border-0 bg-transparent shadow-none focus:outline-none active:cursor-grabbing sm:w-[330px]"
-            >
-              {/* Punched Hanging Ring at top-center */}
-              <div
-                className="pointer-events-none absolute -top-1.5 left-1/2 z-30 h-4 w-4 -translate-x-1/2 rounded-full border-2 border-stone-800 bg-[#D4AF37] shadow-sm print:hidden"
-                aria-hidden="true"
-              />
-
-              {/* Designer Card Content */}
-              <DesignerCard
-                data={cardData}
-                cardStyle={cardStyle}
-                selectedLang={selectedLang}
-                palette={palette}
-                defaultHostText="You are invited"
-                inviteUrl={cardInviteUrl}
-              />
-            </div>
-          </div>
+          <HangingStageCard
+            containerRef={containerRef}
+            cardRef={cardRef}
+            stageHeight={stageHeight}
+            handleKeyDown={handleKeyDown}
+            initialAnchorX={initialAnchorX}
+            restingY={restingY}
+            prefersReducedMotion={prefersReducedMotion}
+            rope={ropeRef.current}
+            handlePointerDown={handlePointerDown}
+            handlePointerMove={handlePointerMove}
+            handlePointerUp={handlePointerUp}
+            cardData={cardData}
+            cardStyle={cardStyle}
+            selectedLang={selectedLang}
+            palette={palette}
+            cardInviteUrl={cardInviteUrl}
+          />
 
           <HangingInvitationControls
             cardStyle={cardStyle}

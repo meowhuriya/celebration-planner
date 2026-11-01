@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useId, useState, useEffect } from "react";
+import React, { useId } from "react";
 import {
   type InviteCardData,
   type CardStyle,
@@ -18,11 +18,12 @@ import {
 } from "@/lib/languages";
 import { getHostFontSizeClass } from "@/lib/physics/rope";
 import type { EventPalette } from "@/lib/schemas";
-import { generateQrDataUrl } from "@/lib/rsvp/qr";
-import { CardDivider, QrPlaceholder } from "@/components/invitation/CardDivider";
+import { CardDivider } from "@/components/invitation/CardDivider";
 import CardDateBlock from "@/components/invitation/CardDateBlock";
 import CardPillsRow from "@/components/invitation/CardPillsRow";
 import CardDecorativeBorders from "@/components/invitation/CardDecorativeBorders";
+import CardActionButtons from "@/components/invitation/CardActionButtons";
+import CardQrSection from "@/components/invitation/CardQrSection";
 
 export interface DesignerCardProps {
   data: InviteCardData;
@@ -48,21 +49,6 @@ export default function DesignerCard({
   inviteUrl,
 }: DesignerCardProps) {
   const grainFilterId = useId();
-  const [qrDataUrl, setQrDataUrl] = useState<string>("");
-
-  useEffect(() => {
-    let isMounted = true;
-    if (inviteUrl) {
-      generateQrDataUrl(inviteUrl, 4, 1)
-        .then((url) => {
-          if (isMounted) setQrDataUrl(url);
-        })
-        .catch(() => {});
-    }
-    return () => {
-      isMounted = false;
-    };
-  }, [inviteUrl]);
 
   const config = getCardStyleConfig(
     cardStyle,
@@ -157,7 +143,7 @@ export default function DesignerCard({
         className={`relative z-10 overflow-hidden ${outerShapeClass} ${config.cardBorder} shadow-none transition-all duration-300`}
         style={{ background: config.cardBg }}
       >
-        {/* Subtle Paper Grain Filter (6% opacity) */}
+        {/* Paper Grain Filter */}
         <svg
           className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.06] mix-blend-overlay"
           aria-hidden="true"
@@ -266,92 +252,19 @@ export default function DesignerCard({
             pillBorder={config.pillBorder}
           />
 
-          {/* Action Links: Save to Calendar & Open Map */}
           {showActions && !isPrintView && (
-            <div className="my-3 flex flex-wrap items-center justify-center gap-2 print:hidden">
-              <button
-                type="button"
-                onClick={handleDownloadCalendar}
-                className={
-                  cardStyle === "royal"
-                    ? "inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/70 bg-[#1A0307] px-3.5 py-1.5 text-xs font-semibold text-[#FAF6EE] shadow-sm transition-all hover:border-[#D4AF37] hover:bg-black focus:outline-none focus:ring-2 focus:ring-[#D4AF37]"
-                    : cardStyle === "modern"
-                      ? "shadow-xs inline-flex items-center gap-1.5 rounded-full border border-[#E8DCC8] bg-[#FFFDF8] px-3.5 py-1.5 text-xs font-semibold text-[#2B1B14] transition-all hover:border-[#5B1A2B] hover:text-[#5B1A2B] focus:outline-none focus:ring-2 focus:ring-[#5B1A2B]"
-                      : "shadow-xs inline-flex items-center gap-1.5 rounded-full border border-rose-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#31102A] transition-all hover:border-rose-400 hover:bg-rose-50/50 focus:outline-none focus:ring-2 focus:ring-rose-700"
-                }
-              >
-                <span aria-hidden="true">📅</span>
-                <span>Save to calendar</span>
-              </button>
-
-              <a
-                href={mapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={
-                  cardStyle === "royal"
-                    ? "inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/70 bg-[#1A0307] px-3.5 py-1.5 text-xs font-semibold text-[#FAF6EE] shadow-sm transition-all hover:border-[#D4AF37] hover:bg-black focus:outline-none focus:ring-2 focus:ring-[#D4AF37]"
-                    : cardStyle === "modern"
-                      ? "shadow-xs inline-flex items-center gap-1.5 rounded-full border border-[#E8DCC8] bg-[#FFFDF8] px-3.5 py-1.5 text-xs font-semibold text-[#2B1B14] transition-all hover:border-[#5B1A2B] hover:text-[#5B1A2B] focus:outline-none focus:ring-2 focus:ring-[#5B1A2B]"
-                      : "shadow-xs inline-flex items-center gap-1.5 rounded-full border border-rose-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#31102A] transition-all hover:border-rose-400 hover:bg-rose-50/50 focus:outline-none focus:ring-2 focus:ring-rose-700"
-                }
-              >
-                <span aria-hidden="true">🗺️</span>
-                <span>Open map</span>
-                <span aria-hidden="true">↗</span>
-              </a>
-            </div>
+            <CardActionButtons
+              cardStyle={cardStyle}
+              onDownloadCalendar={handleDownloadCalendar}
+              mapsUrl={mapsUrl}
+            />
           )}
 
-          {/* Reserved QR Area: Real scannable & clickable QR code */}
-          <div className="flex flex-col items-center justify-center pt-1 print:hidden">
-            {inviteUrl && qrDataUrl ? (
-              <a
-                href={inviteUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                title="Scan with phone or click to open RSVP invitation"
-                className="group flex flex-col items-center rounded-xl p-1 transition-transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-[#5B1A2B]"
-              >
-                <div className="shadow-2xs rounded-lg border border-stone-300/80 bg-white p-1.5 transition-shadow group-hover:shadow-md">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={qrDataUrl}
-                    alt=""
-                    aria-hidden="true"
-                    className="h-12 w-12 object-contain"
-                  />
-                </div>
-                <span
-                  className="mt-1 flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.18em]"
-                  style={{
-                    color:
-                      cardStyle === "royal"
-                        ? "#E6CA85"
-                        : cardStyle === "modern"
-                          ? "#6B5848"
-                          : "#475569",
-                  }}
-                >
-                  <span>Scan or Click to RSVP</span>
-                  <span aria-hidden="true" className="text-[9px]">
-                    ↗
-                  </span>
-                </span>
-              </a>
-            ) : (
-              <QrPlaceholder
-                color={config.dividerColor}
-                labelColor={
-                  cardStyle === "royal"
-                    ? "#E6CA85"
-                    : cardStyle === "modern"
-                      ? "#6B5848"
-                      : "#475569"
-                }
-              />
-            )}
-          </div>
+          <CardQrSection
+            inviteUrl={inviteUrl}
+            cardStyle={cardStyle}
+            dividerColor={config.dividerColor}
+          />
 
           {/* Warm Closing Note */}
           <p
