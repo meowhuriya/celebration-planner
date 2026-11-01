@@ -688,3 +688,26 @@ export function generateHeroScene(
     diyas,
   };
 }
+
+/**
+ * Generates flower points along a smooth draping bezier curve for the wedding garland.
+ */
+export function getGarlandFlowerPoints(count = 14) {
+  const points = [];
+  // Quadratic bezier curve from top-left (10, 15) to right (800, 145) with control point (380, 130)
+  const p0 = { x: 10, y: 15 };
+  const p1 = { x: 380, y: 130 };
+  const p2 = { x: 800, y: 145 };
+
+  for (let i = 0; i < count; i++) {
+    const t = (i + 0.5) / count;
+    // B(t) = (1-t)^2 * p0 + 2(1-t)t * p1 + t^2 * p2
+    const x = (1 - t) * (1 - t) * p0.x + 2 * (1 - t) * t * p1.x + t * t * p2.x;
+    const y = (1 - t) * (1 - t) * p0.y + 2 * (1 - t) * t * p1.y + t * t * p2.y;
+    const isMarigold = i % 2 === 0;
+    points.push({ x, y, isMarigold, id: i, index: i });
+  }
+
+  return points;
+}
+

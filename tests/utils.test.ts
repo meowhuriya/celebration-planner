@@ -438,11 +438,18 @@ describe("roundBudgetCategories", () => {
   });
 });
 
+function toLocalYMD(d: Date): string {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 describe("scaleTimelineMilestones", () => {
   it("scales milestone due dates to fit strictly between today and the event date", () => {
     const futureDate = new Date();
     futureDate.setDate(futureDate.getDate() + 30);
-    const eventDate = futureDate.toISOString().split("T")[0];
+    const eventDate = toLocalYMD(futureDate);
 
     const unscaledMilestones: TimelineMilestone[] = [
       {
@@ -483,7 +490,7 @@ describe("scaleTimelineMilestones", () => {
   it("handles event scheduled for tomorrow (1 day away)", () => {
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    const eventDate = tomorrow.toISOString().split("T")[0];
+    const eventDate = toLocalYMD(tomorrow);
 
     const milestones: TimelineMilestone[] = [
       {
@@ -559,7 +566,7 @@ describe("getTimelineTimingInfo", () => {
   it("shows compressed notice and tags top 3 urgent tasks when event is 30 days away", () => {
     const futureDate = new Date();
     futureDate.setDate(futureDate.getDate() + 30);
-    const eventDate = futureDate.toISOString().split("T")[0];
+    const eventDate = toLocalYMD(futureDate);
 
     const info = getTimelineTimingInfo(milestones, eventDate);
     expect(info.isCompressed).toBe(true);
@@ -577,7 +584,7 @@ describe("getTimelineTimingInfo", () => {
   it("handles event within 7 days with express notice", () => {
     const expressDate = new Date();
     expressDate.setDate(expressDate.getDate() + 5);
-    const eventDate = expressDate.toISOString().split("T")[0];
+    const eventDate = toLocalYMD(expressDate);
 
     const info = getTimelineTimingInfo(milestones, eventDate);
     expect(info.isExpress).toBe(true);

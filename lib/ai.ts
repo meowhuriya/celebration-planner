@@ -256,11 +256,6 @@ export async function generateEventPlan(
       });
 
       const response = await Promise.race([callPromise, timeoutPromise]);
-      const durationMs = Date.now() - attemptStart;
-      console.log(
-        `[Gemini API] Plan generated in ${durationMs}ms (attempt ${attempt + 1}, model: ${modelName})`
-      );
-
       const rawText = response.text;
       if (!rawText) {
         throw new Error("Empty response from AI");
@@ -385,11 +380,6 @@ export async function regenerateSection(
       });
 
       const response = await Promise.race([callPromise, timeoutPromise]);
-      const durationMs = Date.now() - attemptStart;
-      console.log(
-        `[Gemini API] Section '${section}' regenerated in ${durationMs}ms (attempt ${attempt + 1})`
-      );
-
       const rawText = response.text;
       if (!rawText) {
         throw new Error("Empty response from AI");

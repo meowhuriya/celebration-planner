@@ -322,17 +322,28 @@ export function calculateMilestoneDate(
   eventDate: string,
   daysBeforeEvent: number
 ): string {
-  const event = new Date(eventDate);
+  const parts = eventDate.split("-").map(Number);
+  const event =
+    parts.length === 3
+      ? new Date(parts[0], parts[1] - 1, parts[2])
+      : new Date(eventDate);
   const milestone = new Date(event);
   milestone.setDate(milestone.getDate() - daysBeforeEvent);
-  return milestone.toISOString().split("T")[0];
+  const year = milestone.getFullYear();
+  const month = String(milestone.getMonth() + 1).padStart(2, "0");
+  const day = String(milestone.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 /**
  * Formats a date for display.
  */
 export function formatDate(dateString: string): string {
-  const date = new Date(dateString);
+  const parts = dateString.split("-").map(Number);
+  const date =
+    parts.length === 3
+      ? new Date(parts[0], parts[1] - 1, parts[2])
+      : new Date(dateString);
   return date.toLocaleDateString("en-IN", {
     weekday: "short",
     year: "numeric",
@@ -347,7 +358,11 @@ export function formatDate(dateString: string): string {
 export function daysUntil(dateString: string): number {
   const now = new Date();
   now.setHours(0, 0, 0, 0);
-  const target = new Date(dateString);
+  const parts = dateString.split("-").map(Number);
+  const target =
+    parts.length === 3
+      ? new Date(parts[0], parts[1] - 1, parts[2])
+      : new Date(dateString);
   target.setHours(0, 0, 0, 0);
   const diffMs = target.getTime() - now.getTime();
   return Math.ceil(diffMs / (1000 * 60 * 60 * 24));

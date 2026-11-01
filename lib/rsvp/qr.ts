@@ -9,8 +9,17 @@ export async function getQrInstance(
   // Exact single external dependency loaded dynamically on demand
   const qrMod = await import("qrcode-generator");
   // Handle ES module default or CommonJS export
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const qrcode = (qrMod.default || qrMod) as any;
+  const qrcode = (qrMod.default || qrMod) as (
+    typeNumber: number,
+    errorCorrectionLevel: "L" | "M" | "Q" | "H"
+  ) => {
+    addData(data: string): void;
+    make(): void;
+    createSvgTag(cellSize?: number, margin?: number): string;
+    createDataURL(cellSize?: number, margin?: number): string;
+    isDark(row: number, col: number): boolean;
+    getModuleCount(): number;
+  };
   const qr = qrcode(0, errorCorrectionLevel);
   qr.addData(text);
   qr.make();

@@ -173,8 +173,7 @@ export function studioReducer(
       const el = state.current.elements[idx];
 
       const history = action.commit !== false ? pushHistory(state) : {};
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const updatedEl = { ...el, ...(action.updates as any) };
+      const updatedEl = { ...el, ...action.updates } as StudioElement;
       const newElements = [...state.current.elements];
       newElements[idx] = updatedEl;
 
